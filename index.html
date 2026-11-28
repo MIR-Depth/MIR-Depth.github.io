@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIR-Depth: Multi-Range Iterative Refinement for Single-View RGB-D Depth Completion of Transparent Objects</title>
+<meta name="description" content="MIR-Depth recovers the visible surface of transparent objects from a single RGB-D view by searching several depth ranges at once.">
+<meta property="og:title" content="MIR-Depth">
+<meta property="og:description" content="Multi-Range Iterative Refinement for Single-View RGB-D Depth Completion of Transparent Objects">
+<meta property="og:image" content="static/img/video_poster.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230E0F11'/%3E%3Ctext x='32' y='44' font-family='Georgia' font-size='34' text-anchor='middle' fill='%23E07B53'%3EM%3C/text%3E%3C/svg%3E">
+<style>
+@font-face{font-family:'Source Serif 4';font-weight:200 900;font-display:swap;src:url(static/fonts/SourceSerif4.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:100 700;font-display:swap;src:url(static/fonts/IBMPlexSans.woff2) format('woff2')}
+:root{--bg:#0E0F11;--panel:#16181B;--fg:#ECE9E2;--or:#E07B53;--base:#6F7C7E;--card:#F6F4EF;--line:rgba(236,233,226,.14);
+  --serif:'Source Serif 4','Times New Roman',serif;--sans:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 18px/1.7 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--fg);text-decoration-color:rgba(224,123,83,.6);text-underline-offset:3px}
+a:hover{color:var(--or)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+.wide{max-width:1280px;margin:0 auto;padding:0 28px}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;margin:0}
+h2{font-size:38px;margin:0 0 22px}
+h3{font-size:24px;margin:0 0 8px}
+section{padding:72px 0 0}
+p{margin:0 0 16px}
+.ours{color:var(--or)}
+
+/* hero */
+header{position:relative;min-height:92vh;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+header video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.36) saturate(.85)}
+header .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,15,17,.2) 0%,rgba(14,15,17,.15) 60%,var(--bg) 100%)}
+header .in{position:relative;padding:0 24px}
+header h1{font-size:clamp(64px,10vw,124px);line-height:1}
+header .full{font-size:clamp(19px,2.2vw,26px);margin:22px auto 0;max-width:900px;line-height:1.45}
+header .who{margin-top:28px;font-size:18px}
+.links{margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-weight:500;font-size:16px;background:rgba(14,15,17,.55)}
+.btn:hover{border-color:var(--or);color:var(--fg)}
+.btn.off{cursor:default}
+.btn.off:hover{border-color:var(--line)}
+.btn svg{width:16px;height:16px;fill:currentColor}
+
+/* video */
+.player{border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000}
+.player video{display:block;width:100%;height:auto}
+
+/* numbers */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+.stat{border-top:1px solid var(--line);padding-top:16px}
+.stat b{display:block;font:600 46px/1.1 var(--serif);color:var(--or)}
+.stat span{display:block;margin-top:8px;font-size:16px;line-height:1.5}
+
+/* figures */
+figure{margin:0}
+.card{background:var(--card);border-radius:10px;padding:22px}
+.card img{display:block;width:100%;height:auto}
+figcaption{margin-top:14px;font-size:16px;line-height:1.6}
+figcaption b{font-weight:600}
+
+/* method steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:34px}
+.step .n{font:600 15px var(--sans);display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;border:1px solid var(--or);color:var(--or);margin-bottom:12px}
+.step p{font-size:17px}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+th,td{padding:11px 14px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:600;border-bottom:1px solid var(--line)}
+thead tr.grp th{border-bottom:none;padding-bottom:0}
+tbody tr+tr td{border-top:1px solid rgba(236,233,226,.06)}
+tr.us td{color:var(--or);font-weight:600;background:rgba(224,123,83,.07)}
+td.best{font-weight:700}
+.tcap{margin:12px 2px 0;font-size:16px}
+
+/* clips */
+.clips{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.clip{border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000;position:relative}
+.clip video{display:block;width:100%;height:auto}
+.tags{display:flex;position:absolute;left:0;right:0;top:0}
+.tags span{flex:1;padding:8px 10px;font-size:13px;font-weight:500}
+.tags span i{font-style:normal;background:rgba(10,11,13,.72);padding:3px 8px;border-radius:4px}
+.tags span.ours i{color:var(--or)}
+.full-clip{margin-top:18px}
+
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px;overflow-x:auto;font:14px/1.6 'SF Mono',Menlo,monospace;margin:0}
+footer{padding:80px 0 60px;font-size:15px}
+@media (max-width:820px){.stats,.steps,.clips{grid-template-columns:1fr}h2{font-size:30px}}
+</style>
+</head>
+<body>
+
+<header>
+  <video src="static/video/grasp_side_5x.mp4" autoplay muted loop playsinline></video>
+  <div class="shade"></div>
+  <div class="in">
+    <h1>MIR-Depth</h1>
+    <div class="full">Multi-Range Iterative Refinement For Single-View<br>RGB-D Depth Completion Of Transparent Objects</div>
+    <div class="who">Anonymous Authors &nbsp;|&nbsp; Under Review</div>
+    <div class="links">
+      <a class="btn" href="#video"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>Video</a>
+      <span class="btn off"><svg viewBox="0 0 16 16"><path d="M3 1.5h7l3 3V14.5H3z"/></svg>Paper Coming Soon</span>
+      <span class="btn off"><svg viewBox="0 0 16 16"><path d="M5.5 4 1.5 8l4 4 1-1-3-3 3-3zm5 0-1 1 3 3-3 3 1 1 4-4z"/></svg>Code And Models Coming Soon</span>
+    </div>
+  </div>
+</header>
+
+<section id="video" class="wide">
+  <div class="player"><video controls preload="metadata" poster="static/img/video_poster.jpg" src="static/video/MIR-Depth.mp4"></video></div>
+  <div class="wrap" style="padding:0">
+    <div class="stats">
+      <div class="stat"><b>6.83 mm</b><span>Mean absolute error on the TransCG test set, down from 8.04 mm for the strongest baseline.</span></div>
+      <div class="stat"><b>4 / 4</b><span>Unseen datasets where MIR-Depth has the lowest MAE without fine-tuning.</span></div>
+      <div class="stat"><b>92.3%</b><span>Missing pixels recovered to within 20 mm; 89.7% of wrong nonzero readings corrected.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Abstract</h2>
+  <p>To grasp a transparent object, a robot needs the depth of its visible surface, yet RGB-D cameras fail on glass: specular reflections leave holes, and refraction makes many nonzero readings measure the background behind the object. A monocular depth prior gives a good first guess, but its remaining error ranges from a few millimeters on thin rims to tens of centimeters under strong refraction or a new camera. With a fixed number of depth candidates per pixel, no single search range handles both: a narrow range misses large errors, while a wide range is too coarse for fine detail.</p>
+  <p>MIR-Depth therefore searches several ranges at once. Around a prior-guided initial depth, it builds one wide global range shared by all pixels and two narrow ranges centered on each pixel's estimate. A recurrent updater reads the ranges that contain the current estimate, weights them per pixel, and refines inverse depth over a few steps. Raw depth serves only as soft evidence for scoring candidates, and a learned per-pixel gate controls how much correction is applied. Trained only on TransCG, MIR-Depth lowers MAE from 8.04 to 6.83 mm relative to the strongest baseline and achieves the lowest MAE on four unseen datasets. Real-robot tests show cleaner surfaces for 6-DoF grasp prediction.</p>
+</section>
+
+<section class="wide">
+  <figure class="card"><img src="static/img/teaser.jpg" alt="MIR-Depth overview: raw depth with holes, the multi-range refinement network, and completed depth with grasp proposals compared with a baseline" loading="lazy"></figure>
+  <figcaption class="wrap" style="padding:0 2px">From one RGB image and its raw depth, MIR-Depth completes the transparent cup's surface, which gives cleaner 6-DoF grasp proposals than a baseline.</figcaption>
+</section>
+
+<section class="wrap">
+  <h2>Method</h2>
+  <p>A single search range cannot serve both the millimeter-scale corrections on thin rims and the decimeter-scale corrections under strong refraction. MIR-Depth starts from a prior-guided initial depth and refines it by searching three ranges at once.</p>
+</section>
+<section class="wide" style="padding-top:22px">
+  <figure class="card"><img src="static/img/framework.jpg" alt="MIR-Depth architecture" loading="lazy"></figure>
+</section>
+<section class="wrap" style="padding-top:0">
+  <div class="steps">
+    <div class="step"><span class="n">1</span><h3>Initial Depth</h3><p>Encoders read RGB with the object mask, a relative-depth prior from a frozen Depth Anything V2, and the raw depth. A decoder predicts an initial depth even where the sensor returned nothing.</p></div>
+    <div class="step"><span class="n">2</span><h3>Three Candidate Volumes</h3><p>One global volume spans the full depth range for every pixel and is aggregated with a 3D hourglass. Two local volumes sample finely around each pixel's estimate and are filtered along the depth axis.</p></div>
+    <div class="step"><span class="n">3</span><h3>Recurrent Updates And Gate</h3><p>A multi-scale ConvGRU looks up the volumes at the current estimate, masks invalid lookups, and updates inverse depth. A learned spatial gate decides per pixel how much of the correction to keep.</p></div>
+  </div>
+</section>
+<section class="wide" style="padding-top:40px">
+  <figure class="card"><img src="static/img/multirange.jpg" alt="Sampling resolution of the three ranges, masked lookup, and sequence weights" loading="lazy"></figure>
+  <figcaption class="wrap" style="padding:0 2px"><b>(a)</b> Bin spacing of the global, medium and fine ranges at each candidate depth. <b>(b)</b> Lookups that fall outside a range are masked out. <b>(c)</b> Later updates receive larger weights in the sequence loss.</figcaption>
+</section>
+
+<section class="wrap">
+  <h2>Results On TransCG</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Method</th><th>MAE (mm) ↓</th><th>RMSE (mm) ↓</th><th>REL ↓</th><th>δ<sub>1.05</sub> ↑</th><th>δ<sub>1.10</sub> ↑</th><th>δ<sub>1.25</sub> ↑</th></tr></thead>
+    <tbody>
+      <tr><td>DFNet</td><td>12.567</td><td>17.543</td><td>0.02567</td><td>84.94</td><td>96.57</td><td>99.85</td></tr>
+      <tr><td>BP-Net</td><td>37.855</td><td>61.796</td><td>0.07680</td><td>51.68</td><td>69.33</td><td>97.98</td></tr>
+      <tr><td>PSD</td><td>37.693</td><td>59.735</td><td>0.07660</td><td>51.34</td><td>68.81</td><td>97.96</td></tr>
+      <tr><td>ReMake</td><td>8.040</td><td>11.363</td><td>0.01660</td><td>93.63</td><td>98.65</td><td class="best">99.99</td></tr>
+      <tr class="us"><td>MIR-Depth</td><td class="best">6.833</td><td class="best">10.504</td><td class="best">0.01397</td><td class="best">94.41</td><td class="best">98.76</td><td class="best">99.99</td></tr>
+    </tbody></table></div>
+  <p class="tcap">All 23,524 TransCG test frames at 320 × 240, averaged per image.</p>
+</section>
+<section class="wide" style="padding-top:28px">
+  <figure class="card"><img src="static/img/transcg_qualitative.jpg" alt="Qualitative comparison on TransCG" loading="lazy"></figure>
+  <figcaption class="wrap" style="padding:0 2px">Refracted vessel interiors are pulled back to the visible surface while rims stay sharp. Frame MAE: 2.50 mm versus 4.46 mm for ReMake (D435 Scene 78), 2.07 versus 3.55 mm (D435 Scene 94), 4.29 versus 5.96 mm (L515 Scene 47).</figcaption>
+</section>
+
+<section class="wrap">
+  <h2>Holes And Wrong Readings</h2>
+  <p>On TransCG, 19.06% of the pixels on transparent objects have no depth return, and the nonzero returns have a raw MAE of 32.1 mm. MIR-Depth fills the holes and corrects the wrong readings better than every baseline.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Method</th><th>Holes Within 20 mm (%) ↑</th><th>Outliers Repaired (%) ↑</th><th>Nonzero-Pixel MAE (mm) ↓</th><th>MAE Reduction (%) ↑</th></tr></thead>
+    <tbody>
+      <tr><td>DFNet</td><td>63.26</td><td>41.46</td><td>22.511</td><td>29.92</td></tr>
+      <tr><td>BP-Net</td><td>48.45</td><td>0.80</td><td>32.297</td><td>−0.55</td></tr>
+      <tr><td>PSD</td><td>43.17</td><td>0.00</td><td>32.121</td><td>0.00</td></tr>
+      <tr><td>ReMake</td><td>91.26</td><td>88.52</td><td>7.137</td><td>77.78</td></tr>
+      <tr class="us"><td>MIR-Depth</td><td class="best">92.32</td><td class="best">89.74</td><td class="best">5.584</td><td class="best">82.62</td></tr>
+    </tbody></table></div>
+  <p class="tcap">Outliers are nonzero readings more than 20 mm off; repaired means brought to within 20 mm.</p>
+</section>
+
+<section class="wrap">
+  <h2>Zero-Shot Transfer</h2>
+  <p>Trained only on TransCG and evaluated without fine-tuning on four other transparent-object datasets, MIR-Depth has the lowest MAE on all four.</p>
+  <div class="tbl"><table>
+    <thead>
+      <tr class="grp"><th></th><th colspan="2">TODD</th><th colspan="2">TRansPose</th><th colspan="2">ClearPose</th><th colspan="2">HouseCat6D</th></tr>
+      <tr><th>Method</th><th>MAE ↓</th><th>RMSE ↓</th><th>MAE ↓</th><th>RMSE ↓</th><th>MAE ↓</th><th>RMSE ↓</th><th>MAE ↓</th><th>RMSE ↓</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>DFNet</td><td>69.459</td><td>101.206</td><td>116.499</td><td>138.225</td><td>127.729</td><td class="best">224.717</td><td>45.048</td><td>64.050</td></tr>
+      <tr><td>BP-Net</td><td>87.924</td><td>1291.105</td><td>148.073</td><td>223.566</td><td>177.845</td><td>416.147</td><td>104.314</td><td>245.017</td></tr>
+      <tr><td>PSD</td><td>88.464</td><td>1305.920</td><td>306.267</td><td>651.240</td><td>172.320</td><td>412.012</td><td>100.743</td><td>245.879</td></tr>
+      <tr><td>ReMake</td><td>37.177</td><td>54.402</td><td>77.890</td><td>100.471</td><td>309.147</td><td>378.079</td><td>40.192</td><td>52.405</td></tr>
+      <tr class="us"><td>MIR-Depth</td><td class="best">32.915</td><td class="best">49.797</td><td class="best">72.591</td><td class="best">95.128</td><td class="best">122.294</td><td>238.050</td><td class="best">36.429</td><td class="best">48.035</td></tr>
+    </tbody></table></div>
+  <p class="tcap">Errors in millimeters over valid transparent-object pixels at native resolution.</p>
+</section>
+
+<section class="wrap">
+  <h2>Real-World Grasping</h2>
+  <p>A 6-DoF AgileX PIPER arm with a wrist-mounted Intel RealSense D435i grasps household transparent objects using the completed depth.</p>
+</section>
+<section class="wide" style="padding-top:12px">
+  <div class="clips">
+    <div class="clip"><video src="static/video/grasp_side_5x.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="tags"><span><i>Side View, 5× Speed</i></span></div></div>
+    <div class="clip"><video src="static/video/pointcloud_raw_mir.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="tags"><span><i>Raw Point Cloud</i></span><span class="ours"><i>Completed Point Cloud</i></span></div></div>
+  </div>
+  <div class="clip full-clip"><video src="static/video/cup_rgb_raw_mir.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="tags"><span><i>RGB</i></span><span><i>Raw Depth</i></span><span class="ours"><i>MIR-Depth</i></span></div></div>
+  <div class="clip full-clip"><video src="static/video/bottle_rgb_raw_mir.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="tags"><span><i>RGB</i></span><span><i>Raw Depth</i></span><span class="ours"><i>MIR-Depth</i></span></div></div>
+</section>
+<section class="wide" style="padding-top:28px">
+  <figure class="card"><img src="static/img/real_world.jpg" alt="Real-world depth completion and grasp prediction for a bottle, a container and clutter" loading="lazy"></figure>
+  <figcaption class="wrap" style="padding:0 2px">An upright bottle, a hollow container and multi-object clutter. Each method's depth feeds the same GraspNet-based 6-DoF grasp detector.</figcaption>
+</section>
+<section class="wide" style="padding-top:28px">
+  <div class="clips">
+    <figure class="card"><img src="static/img/real_setup.jpg" alt="Real-world tabletop platform" loading="lazy"></figure>
+    <figure class="card"><img src="static/img/ablation_gate.jpg" alt="Spatial gating ablation in real scenes" loading="lazy"></figure>
+  </div>
+  <figcaption class="wrap" style="padding:0 2px">Left: the tabletop platform and the eight transparent objects. Right: in real scenes, outputting the refined depth directly (gate fixed to 1) leaves artifacts that the learned spatial gate removes.</figcaption>
+</section>
+
+<section class="wrap">
+  <h2>BibTeX</h2>
+<pre>@article{mirdepth,
+  title   = {MIR-Depth: Multi-Range Iterative Refinement for Single-View
+             RGB-D Depth Completion of Transparent Objects},
+  author  = {Anonymous},
+  journal = {Under Review},
+  year    = {2026}
+}</pre>
+</section>
+
+<footer class="wrap">Code and pretrained models will be released upon acceptance.</footer>
+</body>
+</html>
