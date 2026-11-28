@@ -37,26 +37,29 @@ nav .menu{display:flex;gap:30px}
 nav .menu a{text-decoration:none;font-size:15px;font-weight:500;opacity:.92}
 nav .menu a:hover{color:var(--or);opacity:1}
 
-/* hero: exactly one screen */
-header{position:relative;height:100vh;height:100svh;min-height:620px;overflow:hidden}
-header video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 50%;filter:grayscale(1) brightness(.5) contrast(1.12)}
-header .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,15,17,.86) 0%,rgba(14,15,17,.45) 46%,rgba(14,15,17,.2) 100%),linear-gradient(180deg,rgba(14,15,17,0) 55%,rgba(14,15,17,.92) 100%)}
-header .in{position:absolute;left:0;right:0;bottom:0;max-width:1280px;margin:0 auto;padding:0 28px 11vh;display:flex;align-items:flex-end;justify-content:space-between;gap:48px}
-header h1{font-size:clamp(68px,9.2vw,140px);line-height:.95;letter-spacing:-.025em}
-header .full{font-size:clamp(19px,1.7vw,25px);margin-top:22px;line-height:1.45;max-width:640px}
-header .who{margin-top:22px;font-size:16px;line-height:1.6;max-width:640px}
-.links{margin-top:30px;display:flex;gap:12px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-weight:500;font-size:15px;background:rgba(14,15,17,.5)}
-.btn.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.btn.main:hover{background:var(--or);border-color:var(--or);color:var(--bg)}
+/* hero: the original centred cover, exactly one screen */
+header{position:relative;height:100vh;height:100svh;min-height:560px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+header video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.36) saturate(.85)}
+header .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,15,17,.25) 0%,rgba(14,15,17,.1) 55%,var(--bg) 100%)}
+header .in{position:relative;padding:0 24px}
+header h1{font-size:clamp(64px,10vw,132px);line-height:1;letter-spacing:-.02em}
+header .full{font-size:clamp(19px,2.1vw,26px);margin:24px auto 0;max-width:900px;line-height:1.45}
+.links{margin-top:36px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-weight:500;font-size:15px;background:rgba(14,15,17,.5)}
+.btn:hover{border-color:var(--or);color:var(--fg)}
 .btn.off{cursor:default}
+.btn.off:hover{border-color:var(--line)}
 .btn svg{width:15px;height:15px;fill:currentColor}
-.hstats{display:flex;flex-direction:column;gap:22px;min-width:270px;max-width:300px}
-.hstats div{border-top:1px solid var(--line);padding-top:12px}
-.hstats b{display:block;font:600 40px/1.05 var(--serif);color:var(--or)}
-.hstats span{display:block;margin-top:6px;font-size:15px;line-height:1.45}
 .cue{position:absolute;left:50%;bottom:26px;width:1px;height:44px;background:linear-gradient(var(--fg),transparent);opacity:.6;animation:cue 2.2s ease-in-out infinite}
 @keyframes cue{0%{transform:translateY(-10px);opacity:0}40%{opacity:.7}100%{transform:translateY(10px);opacity:0}}
+
+/* authors band and numbers under the video */
+.authors{text-align:center;padding:76px 28px 0;max-width:980px;margin:0 auto;font-size:19px;line-height:1.75}
+.authors .arx{margin-top:8px;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:36px}
+.stats div{border-top:1px solid var(--line);padding-top:14px}
+.stats b{display:block;font:600 42px/1.1 var(--serif);color:var(--or)}
+.stats span{display:block;margin-top:8px;font-size:15px;line-height:1.5}
 
 /* editorial sections: heading pinned on the left, content on the right */
 .wrap{max-width:1280px}
@@ -109,7 +112,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padd
 footer{padding:80px 0 60px;font-size:15px}
 @media (max-width:900px){.steps,.clips{grid-template-columns:1fr}h2{font-size:30px}
   section.wrap{display:block}section.wrap>h2{position:static}
-  header .in{flex-direction:column;align-items:flex-start;padding-bottom:9vh}.hstats{flex-direction:row;max-width:none;gap:16px}.hstats b{font-size:28px}.hstats span{font-size:13px}
+  .stats{grid-template-columns:1fr}
   nav .menu{display:none}}
 </style>
 </head>
@@ -124,27 +127,26 @@ footer{padding:80px 0 60px;font-size:15px}
   <video src="static/video/grasp_side_5x.mp4" autoplay muted loop playsinline></video>
   <div class="shade"></div>
   <div class="in">
-    <div>
-      <h1>MIR-Depth</h1>
-      <div class="full">Multi-Range Iterative Refinement For Single-View RGB-D Depth Completion Of Transparent Objects</div>
-      <div class="who">Xinzhe Fu, Qi Shao, Yuanfei Xie, Taoyu Wu, Zhihao Cao, Long Hu, Hong Liang, Xianzhi Li, Anh Nguyen, Rongsheng Li, Baoru Huang</div>
-      <div class="links">
-        <a class="btn main" href="#video"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>Watch The Video</a>
-        <a class="btn" href="https://arxiv.org/abs/2611.25417"><svg viewBox="0 0 16 16"><path d="M3 1.5h7l3 3V14.5H3z"/></svg>arXiv</a>
-        <span class="btn off"><svg viewBox="0 0 16 16"><path d="M5.5 4 1.5 8l4 4 1-1-3-3 3-3zm5 0-1 1 3 3-3 3 1 1 4-4z"/></svg>Code Coming Soon</span>
-      </div>
-    </div>
-    <div class="hstats">
-      <div><b>6.83 mm</b><span>TransCG Mean Absolute Error, Down From 8.04 mm</span></div>
-      <div><b>4 Of 4</b><span>Unseen Datasets With The Lowest Error, No Fine-Tuning</span></div>
-      <div><b>92.3%</b><span>Missing Pixels Recovered Within 20 mm</span></div>
+    <h1>MIR-Depth</h1>
+    <div class="full">Multi-Range Iterative Refinement For Single-View<br>RGB-D Depth Completion Of Transparent Objects</div>
+    <div class="links">
+      <a class="btn" href="#video"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>Video</a>
+      <a class="btn" href="https://arxiv.org/abs/2611.25417"><svg viewBox="0 0 16 16"><path d="M3 1.5h7l3 3V14.5H3z"/></svg>arXiv</a>
+      <span class="btn off"><svg viewBox="0 0 16 16"><path d="M5.5 4 1.5 8l4 4 1-1-3-3 3-3zm5 0-1 1 3 3-3 3 1 1 4-4z"/></svg>Code Coming Soon</span>
     </div>
   </div>
   <div class="cue"></div>
 </header>
 
-<section id="video" class="wide">
+<div class="authors">Xinzhe Fu, Qi Shao, Yuanfei Xie, Taoyu Wu, Zhihao Cao, Long Hu, Hong Liang, Xianzhi Li, Anh Nguyen, Rongsheng Li, Baoru Huang</div>
+
+<section id="video" class="wide" style="padding-top:44px">
   <div class="player"><video controls preload="metadata" poster="static/img/video_poster.jpg" src="static/video/MIR-Depth.mp4"></video></div>
+  <div class="stats">
+    <div><b>6.83 mm</b><span>Mean absolute error on TransCG, down from 8.04 mm for the strongest baseline.</span></div>
+    <div><b>4 Of 4</b><span>Unseen datasets where MIR-Depth has the lowest MAE, without fine-tuning.</span></div>
+    <div><b>92.3%</b><span>Missing pixels recovered to within 20 mm.</span></div>
+  </div>
 </section>
 
 <section class="wrap">
